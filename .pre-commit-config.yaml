@@ -8,7 +8,7 @@ repos:
         args: ['--inplace', '--editor-config']
 
   - repo: https://github.com/trim21/dprint-pre-commit
-    rev: 'v0.65.0.0'
+    rev: 'v0.67.1.0'
     hooks:
       - id: dprint
         pass_filenames: false
@@ -21,7 +21,7 @@ repos:
         language: python
         # Optional extra validations from SchemaStore:
         additional_dependencies:
-          - 'validate-pyproject-schema-store[all]==2026.11.27'
+          - 'validate-pyproject-schema-store[all]==2026.12.15'
         args:
           - --disable
           - ruff
@@ -50,20 +50,20 @@ repos:
         exclude: '.*\.bin'
 
   - repo: https://github.com/pre-commit/mirrors-clang-format
-    rev: v23.1.5
+    rev: v23.1.8
     hooks:
       - id: clang-format
         types_or: [c++, c, cuda]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     # Ruff version.
-    rev: v0.17.6
+    rev: v0.17.8
     hooks:
       # Run the linter.
       - id: ruff
         args: [--fix]
 
   - repo: https://github.com/psf/black
-    rev: '26.10.1'
+    rev: '26.12.0'
     hooks:
       - id: black
