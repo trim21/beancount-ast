@@ -67,7 +67,7 @@ jobs:
       - run: uv sync --dev --no-install-project
 
       - name: Install wheel
-        run: uv pip install beancount-ast --no-index --find-links ./dist/
+        run: uv pip install --reinstall beancount-ast --no-index --find-links ./dist/
 
       - run: pytest
 
