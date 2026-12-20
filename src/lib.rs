@@ -26,6 +26,7 @@ fn _ast(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
   m.add_class::<PySpannedBool>()?;
   m.add_class::<PyKeyValueValue>()?;
   m.add_class::<PySpannedKeyValueValue>()?;
+  m.add_class::<PyTagsLinks>()?;
   m.add_class::<PyKeyValue>()?;
   m.add_class::<PySpannedBinaryOp>()?;
   m.add_class::<PyNumberExpr>()?;
@@ -172,12 +173,20 @@ struct PySpannedKeyValueValue {
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
+#[pyclass(module = "beancount_ast._ast", name = "TagsLinks", get_all)]
+struct PyTagsLinks {
+  tags_links: Vec<Py<PySpannedStr>>,
+  comment: Option<Py<PySpannedStr>>,
+}
+
+#[derive(PyNew, PyRepr, PyStr)]
 #[pyclass(module = "beancount_ast._ast", name = "KeyValue", get_all)]
 struct PyKeyValue {
   span: Py<PySpan>,
   file: Py<PyFile>,
   key: Py<PySpannedStr>,
   value: Option<Py<PySpannedKeyValueValue>>,
+  comment: Option<Py<PySpannedStr>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -247,7 +256,6 @@ struct PyPosting {
   price_operator: Option<Py<PySpannedPriceOperator>>,
   price_annotation: Option<Py<PyAmount>>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -271,7 +279,7 @@ struct PyOpen {
   currencies: Vec<Py<PySpannedStr>>,
   opt_booking: Option<Py<PySpannedStr>>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -282,7 +290,7 @@ struct PyClose {
   date: Py<PySpannedStr>,
   account: Py<PySpannedStr>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -295,7 +303,7 @@ struct PyBalance {
   amount: Py<PyAmount>,
   tolerance: Option<Py<PySpannedStr>>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -307,7 +315,7 @@ struct PyPad {
   account: Py<PySpannedStr>,
   from_account: Py<PySpannedStr>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -323,7 +331,7 @@ struct PyTransaction {
   tags: Vec<Py<PySpannedStr>>,
   links: Vec<Py<PySpannedStr>>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  body: Vec<Py<PyAny>>,
   postings: Vec<Py<PyPosting>>,
 }
 
@@ -335,7 +343,7 @@ struct PyCommodity {
   date: Py<PySpannedStr>,
   currency: Py<PySpannedStr>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -347,7 +355,7 @@ struct PyPrice {
   currency: Py<PySpannedStr>,
   amount: Py<PyAmount>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -359,7 +367,7 @@ struct PyEvent {
   event_type: Py<PySpannedStr>,
   desc: Py<PySpannedStr>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -371,7 +379,7 @@ struct PyQuery {
   name: Py<PySpannedStr>,
   query: Py<PySpannedStr>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -383,7 +391,7 @@ struct PyNote {
   account: Py<PySpannedStr>,
   note: Py<PySpannedStr>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -398,7 +406,7 @@ struct PyDocument {
   tags: Vec<Py<PySpannedStr>>,
   links: Vec<Py<PySpannedStr>>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -410,7 +418,7 @@ struct PyCustom {
   name: Py<PySpannedStr>,
   values: Vec<Py<PyCustomValue>>,
   comment: Option<Py<PySpannedStr>>,
-  key_values: Vec<Py<PyKeyValue>>,
+  key_values: Vec<Py<PyAny>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -601,6 +609,7 @@ fn spanned_key_value_value_to_py(
 fn key_value_to_py(
   py: Python<'_>,
   kv: ast::KeyValue<'_>,
+  comment: Option<Py<PySpannedStr>>,
   file: &Py<PyFile>,
 ) -> PyResult<Py<PyKeyValue>> {
   let span = span_to_py(py, kv.span)?;
@@ -617,8 +626,97 @@ fn key_value_to_py(
       file: file.clone_ref(py),
       key,
       value,
+      comment,
     },
   )
+}
+
+fn comment_to_py(
+  py: Python<'_>,
+  c: ast::Comment<'_>,
+  file: &Py<PyFile>,
+) -> PyResult<Py<PyComment>> {
+  let span = span_to_py(py, c.span)?;
+  let text = spanned_str_to_py(py, c.text, file)?;
+  Py::new(
+    py,
+    PyComment {
+      span,
+      file: file.clone_ref(py),
+      text,
+    },
+  )
+}
+
+fn optional_comment_to_py(
+  py: Python<'_>,
+  comment: Option<ast::WithSpan<&str>>,
+  file: &Py<PyFile>,
+) -> PyResult<Option<Py<PySpannedStr>>> {
+  match comment {
+    Some(c) => Ok(Some(spanned_str_to_py(py, c, file)?)),
+    None => Ok(None),
+  }
+}
+
+fn commented_key_value_to_py(
+  py: Python<'_>,
+  line: ast::WithOptionalComment<'_, ast::KeyValue<'_>>,
+  file: &Py<PyFile>,
+) -> PyResult<Py<PyKeyValue>> {
+  let comment = optional_comment_to_py(py, line.comment, file)?;
+  key_value_to_py(py, line.content, comment, file)
+}
+
+fn metadata_item_to_py(
+  py: Python<'_>,
+  item: ast::MetadataItem<'_>,
+  file: &Py<PyFile>,
+) -> PyResult<Py<PyAny>> {
+  match item {
+    ast::MetadataItem::KeyValue(line) => {
+      commented_key_value_to_py(py, line, file)?.into_py_any(py)
+    }
+    ast::MetadataItem::Comment(c) => comment_to_py(py, c, file)?.into_py_any(py),
+  }
+}
+
+fn transaction_body_to_py(
+  py: Python<'_>,
+  item: ast::TransactionBody<'_>,
+  file: &Py<PyFile>,
+) -> PyResult<(Py<PyAny>, Option<Py<PyPosting>>)> {
+  match item {
+    ast::TransactionBody::Posting(line) => {
+      let comment = optional_comment_to_py(py, line.comment, file)?;
+      let posting = posting_to_py(py, line.content, comment, file)?;
+      let posting_ref = posting.clone_ref(py);
+      Ok((posting.into_py_any(py)?, Some(posting_ref)))
+    }
+    ast::TransactionBody::KeyValue(line) => Ok((
+      commented_key_value_to_py(py, line, file)?.into_py_any(py)?,
+      None,
+    )),
+    ast::TransactionBody::TagsLinks(line) => {
+      let comment = optional_comment_to_py(py, line.comment, file)?;
+      let tags_links = line
+        .content
+        .into_iter()
+        .map(|s| spanned_str_to_py(py, s, file))
+        .collect::<PyResult<Vec<_>>>()?;
+      let body = Py::new(
+        py,
+        PyTagsLinks {
+          tags_links,
+          comment,
+        },
+      )?;
+      Ok((body.into_py_any(py)?, None))
+    }
+    ast::TransactionBody::Comment(c) => {
+      Ok((comment_to_py(py, c, file)?.into_py_any(py)?, None))
+    }
+  }
 }
 
 fn spanned_binary_op_to_py(
@@ -813,6 +911,7 @@ fn spanned_price_operator_to_py(
 fn posting_to_py(
   py: Python<'_>,
   p: ast::Posting<'_>,
+  comment: Option<Py<PySpannedStr>>,
   file: &Py<PyFile>,
 ) -> PyResult<Py<PyPosting>> {
   let span = span_to_py(py, p.span)?;
@@ -837,14 +936,6 @@ fn posting_to_py(
     Some(pa) => Some(amount_to_py(py, pa, file)?),
     None => None,
   };
-  let comment = match p.comment {
-    Some(c) => Some(spanned_str_to_py(py, c, file)?),
-    None => None,
-  };
-  let mut key_values = Vec::with_capacity(p.key_values.len());
-  for kv in p.key_values {
-    key_values.push(key_value_to_py(py, kv, file)?);
-  }
 
   Py::new(
     py,
@@ -858,7 +949,6 @@ fn posting_to_py(
       price_operator,
       price_annotation,
       comment,
-      key_values,
     },
   )
 }
@@ -922,7 +1012,7 @@ fn directive_to_py(
       let key_values = o
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
 
       PyOpen {
@@ -948,7 +1038,7 @@ fn directive_to_py(
       let key_values = c
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
       PyClose {
         span,
@@ -976,7 +1066,7 @@ fn directive_to_py(
       let key_values = b
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
       PyBalance {
         span,
@@ -1002,7 +1092,7 @@ fn directive_to_py(
       let key_values = p
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
       PyPad {
         span,
@@ -1053,16 +1143,15 @@ fn directive_to_py(
         Some(v) => Some(spanned_str_to_py(py, v, file)?),
         None => None,
       };
-      let key_values = t
-        .key_values
-        .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
-        .collect::<PyResult<Vec<_>>>()?;
-      let postings = t
-        .postings
-        .into_iter()
-        .map(|p| posting_to_py(py, p, file))
-        .collect::<PyResult<Vec<_>>>()?;
+      let mut body = Vec::with_capacity(t.body.len());
+      let mut postings = Vec::new();
+      for item in t.body {
+        let (body_item, posting) = transaction_body_to_py(py, item, file)?;
+        body.push(body_item);
+        if let Some(posting) = posting {
+          postings.push(posting);
+        }
+      }
 
       PyTransaction {
         span,
@@ -1075,7 +1164,7 @@ fn directive_to_py(
         tags,
         links,
         comment,
-        key_values,
+        body,
         postings,
       }
       .into_py_any(py)?
@@ -1091,7 +1180,7 @@ fn directive_to_py(
       let key_values = c
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
       PyCommodity {
         span,
@@ -1115,7 +1204,7 @@ fn directive_to_py(
       let key_values = p
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
       PyPrice {
         span,
@@ -1140,7 +1229,7 @@ fn directive_to_py(
       let key_values = e
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
       PyEvent {
         span,
@@ -1165,7 +1254,7 @@ fn directive_to_py(
       let key_values = q
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
       PyQuery {
         span,
@@ -1190,7 +1279,7 @@ fn directive_to_py(
       let key_values = n
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
       PyNote {
         span,
@@ -1234,7 +1323,7 @@ fn directive_to_py(
       let key_values = d
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
       PyDocument {
         span,
@@ -1266,7 +1355,7 @@ fn directive_to_py(
       let key_values = c
         .key_values
         .into_iter()
-        .map(|kv| key_value_to_py(py, kv, file))
+        .map(|item| metadata_item_to_py(py, item, file))
         .collect::<PyResult<Vec<_>>>()?;
       PyCustom {
         span,
