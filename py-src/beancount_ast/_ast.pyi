@@ -1,6 +1,8 @@
 import typing
 
 from ._directive import Directive
+from ._enums import BinaryOp, CustomValueKind, PriceOperator
+from ._node import KeyValueValue, NumberExpr
 
 __all__ = [
     "Amount",
@@ -19,9 +21,15 @@ __all__ = [
     "Headline",
     "Include",
     "KeyValue",
-    "KeyValueValue",
+    "KeyValueBool",
+    "KeyValueDate",
+    "KeyValueRaw",
+    "KeyValueString",
+    "KeyValueUnquotedString",
     "Note",
-    "NumberExpr",
+    "NumberBinary",
+    "NumberLiteral",
+    "NumberMissing",
     "Open",
     "Option",
     "Pad",
@@ -29,9 +37,11 @@ __all__ = [
     "ParseErrorDetail",
     "Plugin",
     "PopMeta",
+    "PopTag",
     "Posting",
     "Price",
     "PushMeta",
+    "PushTag",
     "Query",
     "Raw",
     "Span",
@@ -40,7 +50,6 @@ __all__ = [
     "SpannedKeyValueValue",
     "SpannedPriceOperator",
     "SpannedStr",
-    "Tag",
     "TagsLinks",
     "Transaction",
     "parse_file",
@@ -205,7 +214,7 @@ class CustomValue:
     @property
     def raw(self) -> SpannedStr: ...
     @property
-    def kind(self) -> str: ...
+    def kind(self) -> CustomValueKind: ...
     @property
     def number(self) -> NumberExpr | None: ...
     @property
@@ -306,13 +315,29 @@ class KeyValue:
     def dump(self) -> str: ...
 
 @typing.final
-class KeyValueValue:
+class KeyValueString(KeyValueValue):
     @property
-    def kind(self) -> str: ...
+    def content(self) -> str: ...
+
+@typing.final
+class KeyValueUnquotedString(KeyValueValue):
     @property
-    def string(self) -> str | None: ...
+    def content(self) -> str: ...
+
+@typing.final
+class KeyValueDate(KeyValueValue):
     @property
-    def boolean(self) -> bool | None: ...
+    def content(self) -> str: ...
+
+@typing.final
+class KeyValueBool(KeyValueValue):
+    @property
+    def content(self) -> bool: ...
+
+@typing.final
+class KeyValueRaw(KeyValueValue):
+    @property
+    def content(self) -> str: ...
 
 @typing.final
 @typing.final
@@ -334,21 +359,35 @@ class Note(Directive):
     def dump(self) -> str: ...
 
 @typing.final
-class NumberExpr:
+class NumberMissing(NumberExpr):
     @property
-    def kind(self) -> str: ...
+    def span(self) -> Span: ...
+    @property
+    def file(self) -> File: ...
+    def dump(self) -> str: ...
+
+@typing.final
+class NumberLiteral(NumberExpr):
     @property
     def span(self) -> Span: ...
     @property
     def file(self) -> File: ...
     @property
-    def literal(self) -> SpannedStr | None: ...
+    def literal(self) -> SpannedStr: ...
+    def dump(self) -> str: ...
+
+@typing.final
+class NumberBinary(NumberExpr):
     @property
-    def left(self) -> NumberExpr | None: ...
+    def span(self) -> Span: ...
     @property
-    def op(self) -> SpannedBinaryOp | None: ...
+    def file(self) -> File: ...
     @property
-    def right(self) -> NumberExpr | None: ...
+    def left(self) -> NumberExpr: ...
+    @property
+    def op(self) -> SpannedBinaryOp: ...
+    @property
+    def right(self) -> NumberExpr: ...
     def dump(self) -> str: ...
 
 @typing.final
@@ -507,7 +546,7 @@ class SpannedBinaryOp:
     @property
     def file(self) -> File: ...
     @property
-    def content(self) -> str: ...
+    def content(self) -> BinaryOp: ...
     def dump(self) -> str: ...
 
 @typing.final
@@ -537,7 +576,7 @@ class SpannedPriceOperator:
     @property
     def file(self) -> File: ...
     @property
-    def content(self) -> str: ...
+    def content(self) -> PriceOperator: ...
     def dump(self) -> str: ...
 
 @typing.final
@@ -551,15 +590,23 @@ class SpannedStr:
     def dump(self) -> str: ...
 
 @typing.final
-class Tag(Directive):
+class PushTag(Directive):
     @property
     def span(self) -> Span: ...
     @property
     def file(self) -> File: ...
     @property
     def tag(self) -> SpannedStr: ...
+    def dump(self) -> str: ...
+
+@typing.final
+class PopTag(Directive):
     @property
-    def action(self) -> str: ...
+    def span(self) -> Span: ...
+    @property
+    def file(self) -> File: ...
+    @property
+    def tag(self) -> SpannedStr: ...
     def dump(self) -> str: ...
 
 @typing.final

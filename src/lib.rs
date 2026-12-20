@@ -7,6 +7,7 @@ use pyderive::*;
 use pyo3::IntoPyObjectExt;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::sync::PyOnceLock;
 use pyo3::types::PyList;
 use pyo3::types::PyModule;
 use std::fmt;
@@ -24,12 +25,18 @@ fn _ast(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
   m.add_class::<PySpan>()?;
   m.add_class::<PySpannedStr>()?;
   m.add_class::<PySpannedBool>()?;
-  m.add_class::<PyKeyValueValue>()?;
+  m.add_class::<PyKeyValueString>()?;
+  m.add_class::<PyKeyValueUnquotedString>()?;
+  m.add_class::<PyKeyValueDate>()?;
+  m.add_class::<PyKeyValueBool>()?;
+  m.add_class::<PyKeyValueRaw>()?;
   m.add_class::<PySpannedKeyValueValue>()?;
   m.add_class::<PyTagsLinks>()?;
   m.add_class::<PyKeyValue>()?;
   m.add_class::<PySpannedBinaryOp>()?;
-  m.add_class::<PyNumberExpr>()?;
+  m.add_class::<PyNumberMissing>()?;
+  m.add_class::<PyNumberLiteral>()?;
+  m.add_class::<PyNumberBinary>()?;
   m.add_class::<PyAmount>()?;
   m.add_class::<PyCostAmount>()?;
   m.add_class::<PyCostSpec>()?;
@@ -53,7 +60,8 @@ fn _ast(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
   m.add_class::<PyOption>()?;
   m.add_class::<PyInclude>()?;
   m.add_class::<PyPlugin>()?;
-  m.add_class::<PyTagDirective>()?;
+  m.add_class::<PyPushTag>()?;
+  m.add_class::<PyPopTag>()?;
   m.add_class::<PyPushMeta>()?;
   m.add_class::<PyPopMeta>()?;
   m.add_class::<PyComment>()?;
@@ -157,11 +165,37 @@ struct PySpannedBool {
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
-#[pyclass(module = "beancount_ast._ast", name = "KeyValueValue", get_all)]
-struct PyKeyValueValue {
-  kind: String,
-  string: Option<String>,
-  boolean: Option<bool>,
+#[pyclass(module = "beancount_ast._ast", name = "KeyValueString", get_all)]
+struct PyKeyValueString {
+  content: String,
+}
+
+#[derive(PyNew, PyRepr, PyStr)]
+#[pyclass(
+  module = "beancount_ast._ast",
+  name = "KeyValueUnquotedString",
+  get_all
+)]
+struct PyKeyValueUnquotedString {
+  content: String,
+}
+
+#[derive(PyNew, PyRepr, PyStr)]
+#[pyclass(module = "beancount_ast._ast", name = "KeyValueDate", get_all)]
+struct PyKeyValueDate {
+  content: String,
+}
+
+#[derive(PyNew, PyRepr, PyStr)]
+#[pyclass(module = "beancount_ast._ast", name = "KeyValueBool", get_all)]
+struct PyKeyValueBool {
+  content: bool,
+}
+
+#[derive(PyNew, PyRepr, PyStr)]
+#[pyclass(module = "beancount_ast._ast", name = "KeyValueRaw", get_all)]
+struct PyKeyValueRaw {
+  content: String,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -169,7 +203,7 @@ struct PyKeyValueValue {
 struct PySpannedKeyValueValue {
   span: Py<PySpan>,
   file: Py<PyFile>,
-  content: Py<PyKeyValueValue>,
+  content: Py<PyAny>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -194,34 +228,47 @@ struct PyKeyValue {
 struct PySpannedBinaryOp {
   span: Py<PySpan>,
   file: Py<PyFile>,
-  content: String,
+  content: Py<PyAny>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
-#[pyclass(module = "beancount_ast._ast", name = "NumberExpr", get_all)]
-struct PyNumberExpr {
-  kind: String,
+#[pyclass(module = "beancount_ast._ast", name = "NumberMissing", get_all)]
+struct PyNumberMissing {
   span: Py<PySpan>,
   file: Py<PyFile>,
-  literal: Option<Py<PySpannedStr>>,
-  left: Option<Py<PyNumberExpr>>,
-  op: Option<Py<PySpannedBinaryOp>>,
-  right: Option<Py<PyNumberExpr>>,
+}
+
+#[derive(PyNew, PyRepr, PyStr)]
+#[pyclass(module = "beancount_ast._ast", name = "NumberLiteral", get_all)]
+struct PyNumberLiteral {
+  span: Py<PySpan>,
+  file: Py<PyFile>,
+  literal: Py<PySpannedStr>,
+}
+
+#[derive(PyNew, PyRepr, PyStr)]
+#[pyclass(module = "beancount_ast._ast", name = "NumberBinary", get_all)]
+struct PyNumberBinary {
+  span: Py<PySpan>,
+  file: Py<PyFile>,
+  left: Py<PyAny>,
+  op: Py<PySpannedBinaryOp>,
+  right: Py<PyAny>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
 #[pyclass(module = "beancount_ast._ast", name = "Amount", get_all)]
 struct PyAmount {
   raw: Py<PySpannedStr>,
-  number: Py<PyNumberExpr>,
+  number: Py<PyAny>,
   currency: Option<Py<PySpannedStr>>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
 #[pyclass(module = "beancount_ast._ast", name = "CostAmount", get_all)]
 struct PyCostAmount {
-  per: Option<Py<PyNumberExpr>>,
-  total: Option<Py<PyNumberExpr>>,
+  per: Option<Py<PyAny>>,
+  total: Option<Py<PyAny>>,
   currency: Option<Py<PySpannedStr>>,
 }
 
@@ -241,7 +288,7 @@ struct PyCostSpec {
 struct PySpannedPriceOperator {
   span: Py<PySpan>,
   file: Py<PyFile>,
-  content: String,
+  content: Py<PyAny>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -262,8 +309,8 @@ struct PyPosting {
 #[pyclass(module = "beancount_ast._ast", name = "CustomValue", get_all)]
 struct PyCustomValue {
   raw: Py<PySpannedStr>,
-  kind: String,
-  number: Option<Py<PyNumberExpr>>,
+  kind: Py<PyAny>,
+  number: Option<Py<PyAny>>,
   amount: Option<Py<PyAmount>>,
 }
 
@@ -448,12 +495,19 @@ struct PyPlugin {
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
-#[pyclass(module = "beancount_ast._ast", name = "Tag", get_all)]
-struct PyTagDirective {
+#[pyclass(module = "beancount_ast._ast", name = "PushTag", get_all)]
+struct PyPushTag {
   span: Py<PySpan>,
   file: Py<PyFile>,
   tag: Py<PySpannedStr>,
-  action: String,
+}
+
+#[derive(PyNew, PyRepr, PyStr)]
+#[pyclass(module = "beancount_ast._ast", name = "PopTag", get_all)]
+struct PyPopTag {
+  span: Py<PySpan>,
+  file: Py<PyFile>,
+  tag: Py<PySpannedStr>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -541,51 +595,98 @@ fn spanned_bool_to_py(
   )
 }
 
+struct EnumClasses {
+  binary_op: Py<PyAny>,
+  price_operator: Py<PyAny>,
+  custom_value_kind: Py<PyAny>,
+}
+
+static ENUM_CLASSES: PyOnceLock<EnumClasses> = PyOnceLock::new();
+
+fn enum_classes(py: Python<'_>) -> PyResult<&'static EnumClasses> {
+  ENUM_CLASSES.get_or_try_init(py, || {
+    let module = py.import("beancount_ast._enums")?;
+    Ok(EnumClasses {
+      binary_op: module.getattr("BinaryOp")?.unbind(),
+      price_operator: module.getattr("PriceOperator")?.unbind(),
+      custom_value_kind: module.getattr("CustomValueKind")?.unbind(),
+    })
+  })
+}
+
+fn enum_member(py: Python<'_>, class: &Py<PyAny>, name: &str) -> PyResult<Py<PyAny>> {
+  Ok(class.bind(py).getattr(name)?.unbind())
+}
+
+fn binary_op_to_py(py: Python<'_>, op: ast::BinaryOp) -> PyResult<Py<PyAny>> {
+  let name = match op {
+    ast::BinaryOp::Add => "Add",
+    ast::BinaryOp::Sub => "Sub",
+    ast::BinaryOp::Mul => "Mul",
+    ast::BinaryOp::Div => "Div",
+  };
+  enum_member(py, &enum_classes(py)?.binary_op, name)
+}
+
+fn price_operator_to_py(py: Python<'_>, op: ast::PriceOperator) -> PyResult<Py<PyAny>> {
+  let name = match op {
+    ast::PriceOperator::PerUnit => "PerUnit",
+    ast::PriceOperator::Total => "Total",
+  };
+  enum_member(py, &enum_classes(py)?.price_operator, name)
+}
+
+fn custom_value_kind_to_py(
+  py: Python<'_>,
+  kind: ast::CustomValueKind,
+) -> PyResult<Py<PyAny>> {
+  let name = match kind {
+    ast::CustomValueKind::String => "String",
+    ast::CustomValueKind::Date => "Date",
+    ast::CustomValueKind::Bool => "Bool",
+    ast::CustomValueKind::Amount => "Amount",
+    ast::CustomValueKind::Number => "Number",
+    ast::CustomValueKind::Account => "Account",
+  };
+  enum_member(py, &enum_classes(py)?.custom_value_kind, name)
+}
+
 fn key_value_value_to_py(
   py: Python<'_>,
   v: ast::KeyValueValue<'_>,
-) -> PyResult<Py<PyKeyValueValue>> {
+) -> PyResult<Py<PyAny>> {
   match v {
-    ast::KeyValueValue::Bool(b) => Py::new(
-      py,
-      PyKeyValueValue {
-        kind: "Bool".to_owned(),
-        string: None,
-        boolean: Some(b),
-      },
-    ),
+    ast::KeyValueValue::Bool(b) => {
+      Py::new(py, PyKeyValueBool { content: b })?.into_py_any(py)
+    }
     ast::KeyValueValue::String(s) => Py::new(
       py,
-      PyKeyValueValue {
-        kind: "String".to_owned(),
-        string: Some(s.to_owned()),
-        boolean: None,
+      PyKeyValueString {
+        content: s.to_owned(),
       },
-    ),
+    )?
+    .into_py_any(py),
     ast::KeyValueValue::UnquotedString(s) => Py::new(
       py,
-      PyKeyValueValue {
-        kind: "UnquotedString".to_owned(),
-        string: Some(s.to_owned()),
-        boolean: None,
+      PyKeyValueUnquotedString {
+        content: s.to_owned(),
       },
-    ),
+    )?
+    .into_py_any(py),
     ast::KeyValueValue::Date(s) => Py::new(
       py,
-      PyKeyValueValue {
-        kind: "Date".to_owned(),
-        string: Some(s.to_owned()),
-        boolean: None,
+      PyKeyValueDate {
+        content: s.to_owned(),
       },
-    ),
+    )?
+    .into_py_any(py),
     ast::KeyValueValue::Raw(s) => Py::new(
       py,
-      PyKeyValueValue {
-        kind: "Raw".to_owned(),
-        string: Some(s.to_owned()),
-        boolean: None,
+      PyKeyValueRaw {
+        content: s.to_owned(),
       },
-    ),
+    )?
+    .into_py_any(py),
   }
 }
 
@@ -725,18 +826,13 @@ fn spanned_binary_op_to_py(
   file: &Py<PyFile>,
 ) -> PyResult<Py<PySpannedBinaryOp>> {
   let span = span_to_py(py, ws.span)?;
-  let content = match ws.content {
-    ast::BinaryOp::Add => "Add",
-    ast::BinaryOp::Sub => "Sub",
-    ast::BinaryOp::Mul => "Mul",
-    ast::BinaryOp::Div => "Div",
-  };
+  let content = binary_op_to_py(py, ws.content)?;
   Py::new(
     py,
     PySpannedBinaryOp {
       span,
       file: file.clone_ref(py),
-      content: content.to_owned(),
+      content,
     },
   )
 }
@@ -745,38 +841,31 @@ fn number_expr_to_py(
   py: Python<'_>,
   expr: ast::NumberExpr<'_>,
   file: &Py<PyFile>,
-) -> PyResult<Py<PyNumberExpr>> {
+) -> PyResult<Py<PyAny>> {
   match expr {
     ast::NumberExpr::Missing { span } => {
       let span = span_to_py(py, span)?;
       Py::new(
         py,
-        PyNumberExpr {
-          kind: "Missing".to_owned(),
+        PyNumberMissing {
           span,
           file: file.clone_ref(py),
-          literal: None,
-          left: None,
-          op: None,
-          right: None,
         },
-      )
+      )?
+      .into_py_any(py)
     }
     ast::NumberExpr::Literal(ws) => {
       let span = span_to_py(py, ws.span)?;
-      let literal = Some(spanned_str_to_py(py, ws, file)?);
+      let literal = spanned_str_to_py(py, ws, file)?;
       Py::new(
         py,
-        PyNumberExpr {
-          kind: "Literal".to_owned(),
+        PyNumberLiteral {
           span,
           file: file.clone_ref(py),
           literal,
-          left: None,
-          op: None,
-          right: None,
         },
-      )
+      )?
+      .into_py_any(py)
     }
     ast::NumberExpr::Binary {
       span,
@@ -785,21 +874,20 @@ fn number_expr_to_py(
       right,
     } => {
       let span = span_to_py(py, span)?;
-      let left = Some(number_expr_to_py(py, *left, file)?);
-      let op = Some(spanned_binary_op_to_py(py, op, file)?);
-      let right = Some(number_expr_to_py(py, *right, file)?);
+      let left = number_expr_to_py(py, *left, file)?;
+      let op = spanned_binary_op_to_py(py, op, file)?;
+      let right = number_expr_to_py(py, *right, file)?;
       Py::new(
         py,
-        PyNumberExpr {
-          kind: "Binary".to_owned(),
+        PyNumberBinary {
           span,
           file: file.clone_ref(py),
-          literal: None,
           left,
           op,
           right,
         },
-      )
+      )?
+      .into_py_any(py)
     }
   }
 }
@@ -894,16 +982,13 @@ fn spanned_price_operator_to_py(
   file: &Py<PyFile>,
 ) -> PyResult<Py<PySpannedPriceOperator>> {
   let span = span_to_py(py, ws.span)?;
-  let content = match ws.content {
-    ast::PriceOperator::PerUnit => "PerUnit",
-    ast::PriceOperator::Total => "Total",
-  };
+  let content = price_operator_to_py(py, ws.content)?;
   Py::new(
     py,
     PySpannedPriceOperator {
       span,
       file: file.clone_ref(py),
-      content: content.to_owned(),
+      content,
     },
   )
 }
@@ -959,14 +1044,7 @@ fn custom_value_to_py(
   file: &Py<PyFile>,
 ) -> PyResult<Py<PyCustomValue>> {
   let raw = spanned_str_to_py(py, v.raw, file)?;
-  let kind = match v.kind {
-    ast::CustomValueKind::String => "String",
-    ast::CustomValueKind::Date => "Date",
-    ast::CustomValueKind::Bool => "Bool",
-    ast::CustomValueKind::Amount => "Amount",
-    ast::CustomValueKind::Number => "Number",
-    ast::CustomValueKind::Account => "Account",
-  };
+  let kind = custom_value_kind_to_py(py, v.kind)?;
   let number = match v.number {
     Some(n) => Some(number_expr_to_py(py, n, file)?),
     None => None,
@@ -979,7 +1057,7 @@ fn custom_value_to_py(
     py,
     PyCustomValue {
       raw,
-      kind: kind.to_owned(),
+      kind,
       number,
       amount,
     },
@@ -1408,22 +1486,20 @@ fn directive_to_py(
     ast::Directive::PushTag(t) => {
       let span = span_to_py(py, t.span)?;
       let tag = spanned_str_to_py(py, t.tag, file)?;
-      PyTagDirective {
+      PyPushTag {
         span,
         file: file.clone_ref(py),
         tag,
-        action: "Push".to_owned(),
       }
       .into_py_any(py)?
     }
     ast::Directive::PopTag(t) => {
       let span = span_to_py(py, t.span)?;
       let tag = spanned_str_to_py(py, t.tag, file)?;
-      PyTagDirective {
+      PyPopTag {
         span,
         file: file.clone_ref(py),
         tag,
-        action: "Pop".to_owned(),
       }
       .into_py_any(py)?
     }
@@ -1562,7 +1638,9 @@ impl_dump_via_span_field!(
   PySpannedBool,
   PySpannedKeyValueValue,
   PySpannedBinaryOp,
-  PyNumberExpr,
+  PyNumberMissing,
+  PyNumberLiteral,
+  PyNumberBinary,
   PyKeyValue,
   PyPosting,
   PyOpen,
@@ -1580,7 +1658,8 @@ impl_dump_via_span_field!(
   PyOption,
   PyInclude,
   PyPlugin,
-  PyTagDirective,
+  PyPushTag,
+  PyPopTag,
   PyPushMeta,
   PyPopMeta,
   PyComment,

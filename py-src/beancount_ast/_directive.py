@@ -17,12 +17,13 @@ from beancount_ast._ast import (
     Pad,
     Plugin,
     PopMeta,
+    PopTag,
     Price,
     PushMeta,
+    PushTag,
     Query,
     Raw,
     Span,
-    Tag,
     Transaction,
 )
 
@@ -50,7 +51,8 @@ Directive.register(Custom)
 Directive.register(Option)
 Directive.register(Include)
 Directive.register(Plugin)
-Directive.register(Tag)
+Directive.register(PushTag)
+Directive.register(PopTag)
 Directive.register(PushMeta)
 Directive.register(PopMeta)
 Directive.register(Comment)

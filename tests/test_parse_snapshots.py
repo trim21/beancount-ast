@@ -105,3 +105,78 @@ def test_repr_does_not_recurse_through_file_directives_cycle():
     directive_repr = repr(file.directives[0])
     assert "File" in directive_repr
     assert "directives: <directives" in directive_repr
+
+
+def test_enum_and_union_types():
+    file = beancount_ast.parse_string(
+        """\
+2020-01-01 open Assets:Cash USD
+  string: "bar"
+  boolean: true
+  date: 2020-01-02
+  unquoted: raw-value
+2020-01-02 price USD 1.5 EUR
+pushtag #a
+poptag #a
+2020-01-03 * "Payee" "Narration"
+    Assets:Cash  1 + 2 USD @@ 20 USD
+2020-01-04 custom "x" "y" 1 "z"
+"""
+    )
+    open_directive, price, push_tag, pop_tag, transaction, custom = file.directives
+
+    assert isinstance(open_directive, beancount_ast.Directive)
+    key_values = [kv.value.content for kv in open_directive.key_values]
+    assert [type(value) for value in key_values] == [
+        beancount_ast.KeyValueString,
+        beancount_ast.KeyValueBool,
+        beancount_ast.KeyValueDate,
+        beancount_ast.KeyValueUnquotedString,
+    ]
+    assert all(
+        isinstance(value, beancount_ast.KeyValueValue) for value in key_values
+    )
+    assert [value.content for value in key_values] == [
+        '"bar"',
+        True,
+        "2020-01-02",
+        "raw-value",
+    ]
+    raw_value = beancount_ast.KeyValueRaw("raw")
+    assert isinstance(raw_value, beancount_ast.KeyValueValue)
+    assert raw_value.content == "raw"
+
+    assert isinstance(price, beancount_ast.Price)
+    assert isinstance(push_tag, beancount_ast.PushTag)
+    assert isinstance(pop_tag, beancount_ast.PopTag)
+    assert push_tag.tag.content == "a"
+    assert pop_tag.tag.content == "a"
+
+    posting = transaction.postings[0]
+    number = posting.amount.number
+    assert isinstance(number, beancount_ast.NumberBinary)
+    assert isinstance(number, beancount_ast.NumberExpr)
+    assert isinstance(number.left, beancount_ast.NumberLiteral)
+    assert isinstance(number.right, beancount_ast.NumberLiteral)
+    assert number.left.literal.content == "1"
+    assert number.right.literal.content == "2"
+    assert number.op.content is beancount_ast.BinaryOp.Add
+    assert number.dump() == "1 + 2"
+    assert posting.price_operator.content is beancount_ast.PriceOperator.Total
+
+    assert [value.kind for value in custom.values] == [
+        beancount_ast.CustomValueKind.String,
+        beancount_ast.CustomValueKind.Number,
+        beancount_ast.CustomValueKind.String,
+    ]
+
+
+def test_number_missing_and_per_unit_price():
+    file = beancount_ast.parse_string(
+        '2020-01-01 * "Payee" "Narration"\n    Assets:Cash  10 USD @ EUR\n'
+    )
+    posting = file.directives[0].postings[0]
+    assert posting.price_operator.content is beancount_ast.PriceOperator.PerUnit
+    number = posting.price_annotation.number
+    assert isinstance(number, beancount_ast.NumberMissing)
+    assert isinstance(number, beancount_ast.NumberExpr)

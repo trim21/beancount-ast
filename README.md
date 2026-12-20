@@ -66,8 +66,8 @@ print(file.content[txn.span.start:txn.span.end])
 - Directive classes (all subclass `Directive` and provide `span`, `file` and
   `dump()`): `Open`, `Close`, `Balance`, `Pad`, `Transaction`, `Commodity`,
   `Price`, `Event`, `Query`, `Note`, `Document`, `Custom`, `Option`,
-  `Include`, `Plugin`, `Tag`, `PushMeta`, `PopMeta`, `Comment`, `Headline`,
-  `Raw`.
+  `Include`, `Plugin`, `PushTag`, `PopTag`, `PushMeta`, `PopMeta`, `Comment`,
+  `Headline`, `Raw`.
 - Supporting types: `Posting`, `Amount`, `CostSpec`, `CostAmount`,
   `NumberExpr`, `KeyValue`, `KeyValueValue`, `CustomValue`, `SpannedStr`,
   `SpannedBool`, ...
