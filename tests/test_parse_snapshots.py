@@ -108,8 +108,7 @@ def test_repr_does_not_recurse_through_file_directives_cycle():
 
 
 def test_enum_and_union_types():
-    file = beancount_ast.parse_string(
-        """\
+    file = beancount_ast.parse_string("""\
 2020-01-01 open Assets:Cash USD
   string: "bar"
   boolean: true
@@ -121,8 +120,7 @@ poptag #a
 2020-01-03 * "Payee" "Narration"
     Assets:Cash  1 + 2 USD @@ 20 USD
 2020-01-04 custom "x" "y" 1 "z"
-"""
-    )
+""")
     open_directive, price, push_tag, pop_tag, transaction, custom = file.directives
 
     assert isinstance(open_directive, beancount_ast.Directive)
@@ -133,9 +131,7 @@ poptag #a
         beancount_ast.KeyValueDate,
         beancount_ast.KeyValueUnquotedString,
     ]
-    assert all(
-        isinstance(value, beancount_ast.KeyValueValue) for value in key_values
-    )
+    assert all(isinstance(value, beancount_ast.KeyValueValue) for value in key_values)
     assert [value.content for value in key_values] == [
         '"bar"',
         True,
