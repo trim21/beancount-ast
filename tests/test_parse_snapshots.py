@@ -114,6 +114,7 @@ def test_enum_and_union_types():
   boolean: true
   date: 2020-01-02
   unquoted: raw-value
+  number: 1 + 2
 2020-01-02 price USD 1.5 EUR
 pushtag #a
 poptag #a
@@ -130,14 +131,18 @@ poptag #a
         beancount_ast.KeyValueBool,
         beancount_ast.KeyValueDate,
         beancount_ast.KeyValueUnquotedString,
+        beancount_ast.KeyValueNumber,
     ]
     assert all(isinstance(value, beancount_ast.KeyValueValue) for value in key_values)
-    assert [value.content for value in key_values] == [
+    assert [value.content for value in key_values[:4]] == [
         '"bar"',
         True,
         "2020-01-02",
         "raw-value",
     ]
+    number_value = key_values[4].content
+    assert isinstance(number_value, beancount_ast.NumberExpr)
+    assert number_value.dump() == "1 + 2"
     raw_value = beancount_ast.KeyValueRaw("raw")
     assert isinstance(raw_value, beancount_ast.KeyValueValue)
     assert raw_value.content == "raw"

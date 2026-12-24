@@ -30,6 +30,7 @@ fn _ast(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
   m.add_class::<PyKeyValueDate>()?;
   m.add_class::<PyKeyValueBool>()?;
   m.add_class::<PyKeyValueRaw>()?;
+  m.add_class::<PyKeyValueNumber>()?;
   m.add_class::<PySpannedKeyValueValue>()?;
   m.add_class::<PyTagsLinks>()?;
   m.add_class::<PyKeyValue>()?;
@@ -196,6 +197,12 @@ struct PyKeyValueBool {
 #[pyclass(module = "beancount_ast._ast", name = "KeyValueRaw", get_all)]
 struct PyKeyValueRaw {
   content: String,
+}
+
+#[derive(PyNew, PyRepr, PyStr)]
+#[pyclass(module = "beancount_ast._ast", name = "KeyValueNumber", get_all)]
+struct PyKeyValueNumber {
+  content: Py<PyAny>,
 }
 
 #[derive(PyNew, PyRepr, PyStr)]
@@ -654,6 +661,7 @@ fn custom_value_kind_to_py(
 fn key_value_value_to_py(
   py: Python<'_>,
   v: ast::KeyValueValue<'_>,
+  file: &Py<PyFile>,
 ) -> PyResult<Py<PyAny>> {
   match v {
     ast::KeyValueValue::Bool(b) => {
@@ -687,6 +695,13 @@ fn key_value_value_to_py(
       },
     )?
     .into_py_any(py),
+    ast::KeyValueValue::Number(expr) => Py::new(
+      py,
+      PyKeyValueNumber {
+        content: number_expr_to_py(py, expr, file)?,
+      },
+    )?
+    .into_py_any(py),
   }
 }
 
@@ -696,7 +711,7 @@ fn spanned_key_value_value_to_py(
   file: &Py<PyFile>,
 ) -> PyResult<Py<PySpannedKeyValueValue>> {
   let span = span_to_py(py, ws.span)?;
-  let content = key_value_value_to_py(py, ws.content)?;
+  let content = key_value_value_to_py(py, ws.content, file)?;
   Py::new(
     py,
     PySpannedKeyValueValue {

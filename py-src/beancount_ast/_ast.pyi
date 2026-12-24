@@ -23,6 +23,7 @@ __all__ = [
     "KeyValue",
     "KeyValueBool",
     "KeyValueDate",
+    "KeyValueNumber",
     "KeyValueRaw",
     "KeyValueString",
     "KeyValueUnquotedString",
@@ -338,6 +339,11 @@ class KeyValueBool(KeyValueValue):
 class KeyValueRaw(KeyValueValue):
     @property
     def content(self) -> str: ...
+
+@typing.final
+class KeyValueNumber(KeyValueValue):
+    @property
+    def content(self) -> NumberExpr: ...
 
 @typing.final
 @typing.final
