@@ -343,6 +343,8 @@ class KeyValueRaw(KeyValueValue):
 @typing.final
 class KeyValueNumber(KeyValueValue):
     @property
+    def raw(self) -> str: ...
+    @property
     def content(self) -> NumberExpr: ...
 
 @typing.final

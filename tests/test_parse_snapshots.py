@@ -140,9 +140,10 @@ poptag #a
         "2020-01-02",
         "raw-value",
     ]
-    number_value = key_values[4].content
-    assert isinstance(number_value, beancount_ast.NumberExpr)
-    assert number_value.dump() == "1 + 2"
+    number_value = key_values[4]
+    assert number_value.raw == "1 + 2"
+    assert isinstance(number_value.content, beancount_ast.NumberExpr)
+    assert number_value.content.dump() == "1 + 2"
     raw_value = beancount_ast.KeyValueRaw("raw")
     assert isinstance(raw_value, beancount_ast.KeyValueValue)
     assert raw_value.content == "raw"
