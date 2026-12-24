@@ -202,6 +202,7 @@ struct PyKeyValueRaw {
 #[derive(PyNew, PyRepr, PyStr)]
 #[pyclass(module = "beancount_ast._ast", name = "KeyValueNumber", get_all)]
 struct PyKeyValueNumber {
+  raw: String,
   content: Py<PyAny>,
 }
 
@@ -695,9 +696,10 @@ fn key_value_value_to_py(
       },
     )?
     .into_py_any(py),
-    ast::KeyValueValue::Number(expr) => Py::new(
+    ast::KeyValueValue::Number { raw, expr } => Py::new(
       py,
       PyKeyValueNumber {
+        raw: raw.to_owned(),
         content: number_expr_to_py(py, expr, file)?,
       },
     )?
