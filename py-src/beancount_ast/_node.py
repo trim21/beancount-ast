@@ -4,6 +4,7 @@ from beancount_ast._ast import (
     File,
     KeyValueBool,
     KeyValueDate,
+    KeyValueNumber,
     KeyValueRaw,
     KeyValueString,
     KeyValueUnquotedString,
@@ -28,6 +29,7 @@ class NumberExpr(abc.ABC):
 
 KeyValueValue.register(KeyValueBool)
 KeyValueValue.register(KeyValueDate)
+KeyValueValue.register(KeyValueNumber)
 KeyValueValue.register(KeyValueRaw)
 KeyValueValue.register(KeyValueString)
 KeyValueValue.register(KeyValueUnquotedString)
